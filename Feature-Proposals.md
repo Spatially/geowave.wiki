@@ -1,1 +1,1 @@
-* [[GEOWAVE-158: Implement OSM ingest]]
+* [[Support Full OSM Stack Toolchain]]
