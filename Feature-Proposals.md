@@ -1,0 +1,1 @@
+* [[GEOWAVE-158: Implement OSM ingest]]
