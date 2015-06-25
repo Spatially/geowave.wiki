@@ -89,6 +89,7 @@ There are several options here to explore:
 
 . Forcing uniformity of size for the secondary index.
  Research into text indexing may find this is indeed possible and preferable.
+. Since the column family is redundant in the multi-table approach, move the attribute name to column family and the primary index identifier into the column qualifier. The column value is unimportant.  Updates and deletions involve removing the column.  Accumulo does support wide-rows permitting such an approach. Although, extra storage is required; the column value is useless.
 . Do not support updates and deletions.
 At present, with the exception of count, updates are not considered separately from inserts in statistics.  Treating updates as inserts in the secondary index yields false positives filtered during query processing.  A separate special 'visibility' can be used to flag attribute values associated with one or more features that have changed due to updates or deletions.  Periodically, the associated row ids can be reprocessed in a batch job. Reprocessing involves inserting a delete flag for the ROW ID (attribute value) and then reinserting the valid rows(with newer timestamps), omitting invalid rows.
 
@@ -132,7 +133,7 @@ Assuming some statistics can be applied to provide some evidence on the actual n
 
 One can intuit that there is not a clear benefit of applying distributed filtering during a primary index range scan in lieu of merging primary index range decomposition with secondary index results to select the set of rows to fetch from a primary index.  Secondary index query processing involves a preprocessing step to find a select set of specific ROW IDs.  This step involves range scans on tables, one for each secondary index. The secondary indices do not preclude distributed filtering.  They do introduce some additional measurable overhead.
 
-== 
+== MORE TO COME...
 
   Consider the example query in the beginning of this document.  
 Suppose a feature (ID='xc456',LOCATION=POINT((-109.0448 37.0004)), PERSONS=39474, INCOME_CATEGORY='10-15',RECORD_DATE=2006-12-12T13:04:11Z, AFFILIATION='AFLCIO') is indexed to ROW_ID '0178_xc456'.
