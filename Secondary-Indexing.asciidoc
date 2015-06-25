@@ -85,6 +85,19 @@ In Accumulo, updates and deletions are managed using the versioning iterator.  F
 
 Appending some unique identifier to the ROW ID enables deletion and modification.  This assumes either the attribute value has a uniform size or range scans can be polluted with false positives requiring additional filtering. 
 
+There are several options here to explore:
+
+. Forcing uniformity of size for the secondary index.
+ Research into text indexing may find this is indeed possible and preferable.
+. Do not support updates and deletions.
+At present, with the exception of count, updates are not considered separately from inserts in statistics.  Treating updates as inserts in the secondary index yields false positives filtered during query processing.  A separate special 'visibility' can be used to flag attribute values associated with one or more features that have changed due to updates or deletions.  Periodically, the associated row ids can be reprocessed in a batch job. Reprocessing involves inserting a delete flag for the ROW ID (attribute value) and then reinserting the valid rows(with newer timestamps), omitting invalid rows.
+
+[width="15%";options="header]
+|=======
+|ROW ID |CF|CQ|VIS|VALUE
+|Attribute Value|Attribute Type|Attribute Name|'xxchangedxx'|'-'
+|=======
+
 *Which primary index ROW ID is referenced in a secondary index for features indexed in more than one primary index?*
 
 Consistent with approaches used for primary index and statistic selection, as communicated by the data adapter, a default option is used.  The default option uses the index with the least number if dimensions (e.g. geo-spatial over geo-temporal).  In cases where the decision requires a change or there is a conflict (two primaries with same number of dimensions), the adapter provides additional guidance.
