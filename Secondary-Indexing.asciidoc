@@ -1,4 +1,4 @@
-=Preliminary
+= Preliminary
 
 Examples in this document refer to a feature type with the following attributes
 
@@ -10,9 +10,10 @@ Examples in this document refer to a feature type with the following attributes
 |RECORD_DATE|Date
 |INCOME_CATEGORY|String (specific set of values)
 |AFFILIATION|String (mixed text)
+|ID|String
 |=======
 
-=Problem Description
+= Problem Description
 
 Find the optimal set of one ore more indices to answer a query.  A query requests a data store to find features matching the query's search criteria.  A feature is a single instance of data (e.g record, entity, etc.).
 
@@ -27,7 +28,7 @@ Find the optimal set of one ore more indices to answer a query.  A query request
 . Secondary Text Index on INCOME_CATEGORY
 . Secondary Numeric Index on PERSONS
 
-=Type of Secondary Indices
+= Type of Secondary Indices
 
 . Text
 ..  Optimized for Regular Expression
@@ -40,7 +41,7 @@ Find the optimal set of one ore more indices to answer a query.  A query request
 ... Range or Single Value
 . Geometry (Alternate from primary)
 
-==Role of the Primary Index
+== Role of the Primary Index
 
 The primary index maintains a copy of each feature.  A primary index may have more than copy of feature. Each copy is given its own unique index identifier (ROW ID).  A feature may be stored in multiple primary indices.
 
@@ -52,13 +53,13 @@ The generalization of an index should include the ability to create compound key
 
 Numeric ranges derived from two attributes (e.g. start and end) are considered a type of compound key for this discussion.  For the moment, this document will not derive a distinction from a single attribute representative of a range, such as start+end or start+duration.  
 
-=Persistence Design
+= Persistence Design
 
 The design in this section assumes Accumulo.
 
 A secondary index is a key derived from an attribute value (or attributes in a compound scenario) associated with a primary index identifier.  For example, attribute PERSONS with value 29383 is associated with a list of primary index identifiers of those features that have a PERSONS attribute value matching exactly 29383 for a specific primary index.
 
-==Tables
+== Table Design
 
 A each primary index is a separate table.  A primary index table is named according to name space and index type.  For example, geospatial and geo-temporal indices are separate tables.
 
@@ -78,16 +79,40 @@ The alternative is to maintain a single table using the column family with local
 
 *Which primary index ROW ID is referenced in a secondary index for features indexed in more than one primary index?*
 
-In consistency with approaches used for index and statistic selection, as communicated by the data adapter, the default option is to use the index with the least number if dimensions (e.g. geo-spatial over geo-temporal).  In cases where the decision requires a change or there is a conflict (two primaries with same number of dimensions), the adapter provides additional guidance.
+Consistent with approaches used for primary index and statistic selection, as communicated by the data adapter, a default option is used.  The default option uses the index with the least number if dimensions (e.g. geo-spatial over geo-temporal).  In cases where the decision requires a change or there is a conflict (two primaries with same number of dimensions), the adapter provides additional guidance.
 
-*Should secondary indices reference primary index ROW IDs for all primary indices?*
+*Should secondary indices reference primary index identifiers from all primary indices?*
 
-In this solution, only one ID is required to look up a feature.  Extra IDs are redundant, requiring more space and logic.  The chosen approach does prevent intersecting joins of lookups between secondary and primary indices.  This decision is discussed next.
+In this solution, only one ID is required to look up a feature.  For the purposes of extracting a feature associated with a secondary index,  the extra IDs are redundant, requiring more space and logic.  
 
-*A primary index may have more than one ROW ID per feature. Does the secondary index reference all ROW IDs?*
+The chosen approach precludes intersecting joins of look-ups between secondary and primary indices.  Consider the example data stored in both geospatial and geotemporal indices.  Suppose, to efficiently answer the query, the system chooses a geotemporal primary index (for LOCATION and RECORD_DATE) *and* a secondary index on PERSONS.  If the secondary index only maintains primary index identifiers for the geospatial index, then intersecting join between index inquiries cannot be processed, as the identifier do not match between the indices.  
 
-The secondary index references only one selected ROW ID.  The index references the first ROW ID, lexicographically.  
+To support primary and secondary index joins, each primary identifier along with the primary index type must be maintained with the secondary index.  The answer to the next question provides additional details.
 
+*A primary index may have more than one identifier per feature. Does the secondary index reference all index identifiers?*
+
+The secondary index references only one selected index identifier.  The index references the first identifier (ROW ID), lexicographically.  As part of a robust solution for intersecting joins when inquiring multiple secondary indices, the feature ID is extracted from the index identifier.  This is discussed in more detail later in this document. 
+
+This approach precludes intersecting joins between primary indices and secondary indices.  A Cost Based Optimizer (CBO) fulfills a query criteria choosing between a single secondary index, intersecting joins between a set of secondary, or a primary index.  To reason the benefit/complexity analysis of this decision, consider each action separately.  
+
+In a primary index scan, the query is decomposed into a set of ranges.  Distributed filtering is applied to each discovered row to eliminate features that do not meet the query's criteria.  Using the example query in a geospatial primary index, the LOCATION attribute is decomposed into a set of ROW ranges, provided to the table scanner.  The distributed filter (iterator) further eliminates rows that fail to meet the query's criteria (e.g. INCOME_CATEGORY IN ('10-15', '15-22')).
+
+In a secondary index scan, the CBO may choose any or all of the secondary indices.  The final result of ROW IDs is the intersection across the set of ROW IDS from each secondary index inquiry: Index(INCOME_CATEGORY) &#x2229; Index(PERSONS) &#x2229; Index(RECORD_DATE)
+
+For example, consider the returned primary index identifiers from each index.
+. Index(INCOME_CATEGORY) = { 0178_xc456, 0199_xt356, 0394_jj593}
+. Index(RECORD_DATE) = { 0394_jj593, 0142_yh636, 0199_xt356, 0393_uh383}
+. Index(PERSONS) = {  0142_yh636,0394_jj593, 0178_xc456, 0384_kf0394,0199_xt356}
+The intersection set of identifiers is {0199_xt356, 0394_jj593}.
+
+Suppose decomposition of the LOCATION attribute using the primary index strategy provided ranges (prefixes) 0197 - 0200 and 0201 - 0202. Intersecting with the secondary index, the only valid identifier with is 0199_xt356.    
+
+Assuming some statistics can be applied to provide some evidence on the actual number of rows that meet a set of ranges provided through primary index decomposition, a CBO can make a clear choice on using either a primary index or a set of one or more secondary indices to resolve features for a given query.
+
+One can intuit that there is not a clear benefit of applying distributed filtering during a primary index range scan in lieu of merging primary index range decomposition with secondary index results to select the set of rows to fetch from a primary index.  Secondary index query processing involves a preprocessing step to find a select set of specific ROW IDs.  This step involves range scans on tables, one for each secondary index. The secondary indices do not preclude distributed filtering.  They do introduce some additional measurable overhead.
+
+  Consider the example query in the beginning of this document.  
+Suppose a feature (ID='xc456',LOCATION=POINT((-109.0448 37.0004)), PERSONS=39474, INCOME_CATEGORY='10-15',RECORD_DATE=2006-12-12T13:04:11Z, AFFILIATION='AFLCIO') is indexed to ROW_ID '0178_xc456'.
 
 
 Concerns on efficiently managing the a single table with respect to writes, backups and table level functions
