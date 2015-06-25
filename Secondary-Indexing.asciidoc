@@ -38,7 +38,7 @@ Find the optimal set of one ore more indices to answer a query.  A query request
 .. Numeric, Floating Point, Big Integer/Decimal?
 . Date/Times
 .. Treat as Numeric (GMT milliseconds from epoch) or Alternate Representation (e.g. YYYYMMDDHHMISSMMMMM)
-... Range or Single Value
+.. Range or Single Value
 . Geometry (Alternate from primary)
 
 == Role of the Primary Index
@@ -47,7 +47,7 @@ The primary index maintains a copy of each feature.  A primary index may have mo
 
 For GeoWave, the primary index is range based index (e.g. bounding rectangle, bounding time).
 
-..Compound Indices
+== Compound Indices
 
 The generalization of an index should include the ability to create compound keys.  Geo-temporal is an example.  There may be some limitations.  Numeric indices can be managed using techniques for primary indices (ie. Space Filling Curve).  Text may be limited to equality.  The design should not impede further future development.
 
@@ -67,15 +67,23 @@ A each primary index is a separate table.  A primary index table is named accord
 
 Yes.  The approach is consistent with primary index separation. It can be potentially easier manage multiple tables from the perspective of writes and backups.
 
-The alternative is to maintain a single table using the column family with locality configured to isolate each type of secondary index.  This approach reduces the growth of secondary index tables, one per each type of secondary index.  It is unclear if there are any tangible performance concerns, as locality groups organize column families in separate files.  
+The alternative is to maintain a single table using the column family with locality configured to isolate each type of secondary index.  This approach reduces the growth of secondary index tables, one per each type of secondary index.  It is unclear if there are any performance concerns, as locality groups organize column families in separate files.  
 
 *What is the basic structure of a table?*
 
 [width="15%";options="header]
 |=======
 |ROW ID |CF|CQ|VIS|VALUE
-|Attribute Value|Attribute Type|Attribute Name|Attribute Visibility|Primary Index ROW ID
+|Attribute Value|Attribute Type|Attribute Name|Attribute Visibility|Primary Index  identifier(ROW ID)
 |=======
+
+The table design reflects a separate row for each Primary Index identifier to attribute value association.  This permits rapid ingest.  Storing a set of index identifiers in a column value would require encoding and decoding the set for each addition/subtraction. 
+
+*How are updates and deletions manager?*
+
+In Accumulo, updates and deletions are managed using the versioning iterator.  For updates, versioning iterating selects each unique row ID with the latest time stamp.  For deletions, a deletion flag is marked on a specific ROW ID and timestamp.  All rows with the same ROW ID and older timestamp are deleted and eventually removed in a compaction.  
+
+Appending some unique identifier to the ROW ID enables deletion and modification.  This assumes either the attribute value has a uniform size or range scans can be polluted with false positives requiring additional filtering. 
 
 *Which primary index ROW ID is referenced in a secondary index for features indexed in more than one primary index?*
 
@@ -110,6 +118,8 @@ Suppose decomposition of the LOCATION attribute using the primary index strategy
 Assuming some statistics can be applied to provide some evidence on the actual number of rows that meet a set of ranges provided through primary index decomposition, a CBO can make a clear choice on using either a primary index or a set of one or more secondary indices to resolve features for a given query.
 
 One can intuit that there is not a clear benefit of applying distributed filtering during a primary index range scan in lieu of merging primary index range decomposition with secondary index results to select the set of rows to fetch from a primary index.  Secondary index query processing involves a preprocessing step to find a select set of specific ROW IDs.  This step involves range scans on tables, one for each secondary index. The secondary indices do not preclude distributed filtering.  They do introduce some additional measurable overhead.
+
+== 
 
   Consider the example query in the beginning of this document.  
 Suppose a feature (ID='xc456',LOCATION=POINT((-109.0448 37.0004)), PERSONS=39474, INCOME_CATEGORY='10-15',RECORD_DATE=2006-12-12T13:04:11Z, AFFILIATION='AFLCIO') is indexed to ROW_ID '0178_xc456'.
