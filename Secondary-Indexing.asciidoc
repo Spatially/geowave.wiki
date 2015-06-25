@@ -1,4 +1,18 @@
-.Problem Description
+=Preliminary
+
+Examples in this document refer to a feature type with the following attributes
+
+[width="15%";options="header]
+|=======
+|ATTRIBUTE NAME | ATTRIBUTE TYPE
+|LOCATION | Geometry
+|PERSONS | Numeric (Long)
+|RECORD_DATE|Date
+|INCOME_CATEGORY|String (specific set of values)
+|AFFILIATION|String (mixed text)
+|=======
+
+=Problem Description
 
 Find the optimal set of one ore more indices to answer a query.  A query requests a data store to find features matching the query's search criteria.  A feature is a single instance of data (e.g record, entity, etc.).
 
@@ -13,7 +27,7 @@ Find the optimal set of one ore more indices to answer a query.  A query request
 . Secondary Text Index on INCOME_CATEGORY
 . Secondary Numeric Index on PERSONS
 
-.Type of Secondary Indices
+=Type of Secondary Indices
 
 . Text
 ..  Optimized for Regular Expression
@@ -26,9 +40,11 @@ Find the optimal set of one ore more indices to answer a query.  A query request
 ... Range or Single Value
 . Geometry (Alternate from primary)
 
-..Role of the Primary Index
+==Role of the Primary Index
 
 The primary index maintains a copy of each feature.  A primary index may have more than copy of feature. Each copy is given its own unique index identifier (ROW ID).  A feature may be stored in multiple primary indices.
+
+For GeoWave, the primary index is range based index (e.g. bounding rectangle, bounding time).
 
 ..Compound Indices
 
@@ -36,19 +52,45 @@ The generalization of an index should include the ability to create compound key
 
 Numeric ranges derived from two attributes (e.g. start and end) are considered a type of compound key for this discussion.  For the moment, this document will not derive a distinction from a single attribute representative of a range, such as start+end or start+duration.  
 
-.Persistence Design
+=Persistence Design
 
 The design in this section assumes Accumulo.
 
-A secondary index is a key derived from an attribute (or attributes in a compound scenario) associated with a primary index identifier.
+A secondary index is a key derived from an attribute value (or attributes in a compound scenario) associated with a primary index identifier.  For example, attribute PERSONS with value 29383 is associated with a list of primary index identifiers of those features that have a PERSONS attribute value matching exactly 29383 for a specific primary index.
 
-..Tables
+==Tables
 
 A each primary index is a separate table.  A primary index table is named according to name space and index type.  For example, geospatial and geo-temporal indices are separate tables.
 
-Does each type of secondary index reside in its own table?
+*Does each type of secondary index reside in its own table?*
 
-Yes.  The alternative is to maintain a single table using the column family with locality configured to isolate each type of secondary index.  Concerns on efficiently manage the 
+Yes.  The approach is consistent with primary index separation. It can be potentially easier manage multiple tables from the perspective of writes and backups.
+
+The alternative is to maintain a single table using the column family with locality configured to isolate each type of secondary index.  This approach reduces the growth of secondary index tables, one per each type of secondary index.  It is unclear if there are any tangible performance concerns, as locality groups organize column families in separate files.  
+
+*What is the basic structure of a table?*
+
+[width="15%";options="header]
+|=======
+|ROW ID |CF|CQ|VIS|VALUE
+|Attribute Value|Attribute Type|Attribute Name|Attribute Visibility|Primary Index ROW ID
+|=======
+
+*Which primary index ROW ID is referenced in a secondary index for features indexed in more than one primary index?*
+
+In consistency with approaches used for index and statistic selection, as communicated by the data adapter, the default option is to use the index with the least number if dimensions (e.g. geo-spatial over geo-temporal).  In cases where the decision requires a change or there is a conflict (two primaries with same number of dimensions), the adapter provides additional guidance.
+
+*Should secondary indices reference primary index ROW IDs for all primary indices?*
+
+In this solution, only one ID is required to look up a feature.  Extra IDs are redundant, requiring more space and logic.  The chosen approach does prevent intersecting joins of lookups between secondary and primary indices.  This decision is discussed next.
+
+*A primary index may have more than one ROW ID per feature. Does the secondary index reference all ROW IDs?*
+
+The secondary index references only one selected ROW ID.  The index references the first ROW ID, lexicographically.  
+
+
+
+Concerns on efficiently managing the a single table with respect to writes, backups and table level functions
 D secondary index
   - how we persist them
   - (simplest case is what we do with feature id now - basically another table where the row id is the feature id, and the value is the row-id in the main geowave table)
