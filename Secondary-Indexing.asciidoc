@@ -17,21 +17,22 @@ Examples in this document refer to a feature type with the following attributes
 
 Find the optimal set of one ore more indices to answer a query.  A query requests a data store to find features matching the query's search criteria.  A feature is a single instance of data (e.g record, entity, etc.).
 
-*Query Syntax*: ECQL http://docs.geoserver.org/stable/en/user/filter/ecql_reference.html
+Query Syntax::
+ ECQL http://docs.geoserver.org/stable/en/user/filter/ecql_reference.html
 
-*Query Example*: 
- INTERSECTS(LOCATION, "Polygon((-109.0448 37.0004, -102.0424 36.9949, -102.0534 41.0006, -109.0489 40.9996, -109.0448 37.0004))") AND 
- RECORD_DATE DURING 2006-11-30T00:30:00Z/2006-12-31T00:30:00Z AND 
- PERSONS BETWEEN 1000000 AND 3000000 AND 
+Query Example:: 
+ INTERSECTS(LOCATION, "Polygon((-109.0448 37.0004, -102.0424 36.9949, -102.0534 41.0006, -109.0489 40.9996, -109.0448 37.0004))") AND +
+ RECORD_DATE DURING 2006-11-30T00:30:00Z/2006-12-31T00:30:00Z AND +
+ PERSONS BETWEEN 1000000 AND 3000000 AND +
  INCOME_CATEGORY in ('10-15', '15-22')
 
 Example Feature::
- (ID='xc456',
- LOCATION=POINT((-109.0448 37.0004)), 
- PERSONS=39474, 
- INCOME_CATEGORY='10-15',
- RECORD_DATE=2006-12-12T13:04:11Z, 
- AFFILIATION='AFLCIO') 
+ (ID='xc456', +
+ LOCATION=POINT((-109.0448 37.0004)), +
+ PERSONS=39474, +
+ INCOME_CATEGORY='10-15', +
+ RECORD_DATE=2006-12-12T13:04:11Z, +
+ AFFILIATION='AFLCIO') +
 
 *Example Primary Index Identifier (ROW ID)*: '0178_xc456'
 
