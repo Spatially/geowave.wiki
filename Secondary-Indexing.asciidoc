@@ -98,7 +98,7 @@ Appending some unique identifier to the ROW ID enables deletion and modification
 
 .There are several options here to explore:
 
-1:: Forcing uniformity of size for the secondary index.
+1 Forcing uniformity of size for the secondary index.::
  Research into text indexing may find this is indeed possible and preferable.
  
 Since the column family is redundant in the multi-table approach, move the attribute name to column family and the primary index identifier into the column qualifier. The column value is unused.  Updates and deletions involve removing the column.  Accumulo does support wide-rows permitting such an approach. 
@@ -109,9 +109,13 @@ Since the column family is redundant in the multi-table approach, move the attri
 |Attribute Value|Attribute Name|Primary Index  identifier(ROW ID)|Attribute Visibility|-
 |=======
  
-2:: Do not adjust index for updates and deletions. This results in false positives filtered during query processing. Consider that, at present, with the exception of count, updates are not considered separately from inserts in statistics.  Treating updates as inserts in the secondary index yields false positives filtered during query processing.
+2 Do not adjust index for updates and deletions.:: 
 
-3:: Off-line processing of updates and deletions.  A separate special 'visibility' can be used to flag attribute values associated with one or more features that have changed due to updates or deletions.  Periodically, the associated row ids can be reprocessed in a batch job. Reprocessing involves inserting a delete flag for the ROW ID (attribute value) and then reinserting the valid rows(with newer timestamps), omitting invalid rows.
+This results in false positives filtered during query processing. Consider that, at present, with the exception of count, updates are not considered separately from inserts in statistics.  Treating updates as inserts in the secondary index yields false positives filtered during query processing.
+
+3 Off-line processing of updates and deletions.::
+
+A separate special 'visibility' can be used to flag attribute values associated with one or more features that have changed due to updates or deletions.  Periodically, the associated row ids can be reprocessed in a batch job. Reprocessing involves inserting a delete flag for the ROW ID (attribute value) and then reinserting the valid rows(with newer timestamps), omitting invalid rows.
 
 [width="15%";options="header]
 |=======
