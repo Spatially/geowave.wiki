@@ -117,7 +117,8 @@ Appending some unique identifier to the ROW ID enables deletion and modification
 
 Forcing uniformity of size for the secondary index.::
  Research into text indexing may find this is indeed possible and preferable.
- 
+
+Place primary index identifier in the column qualifier.::
 Since the column family is redundant in the multi-table approach, move the attribute name to column family and the primary index identifier into the column qualifier. The column value is unused.  Updates and deletions involve removing the column.  Accumulo does support wide-rows permitting such an approach. 
 
 [width="15%";options="header]
