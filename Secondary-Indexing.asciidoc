@@ -196,7 +196,7 @@ The following statistics are used for cost based appraisal of indices for query 
 
 Query planning ascertains, probabilistically,  selectivity of an index given query constraints.  The selectivity can be in terms of the average number of features.  For example, if the cardinality of the attribute for AFFILIATION is one thousand and there are ten thousand features, the planner could assume a uniform distribution, estimating ten features per each unique value AFFILIATION.  Worst case, 9001 features may be discovered in the secondary index.  Query execution could abandon a secondary index scan once a threshold has been met if the results turn out much worse than the estimate.
 
-[NOTE] Since the cardinality of AFFILIATION is low, a count min-sketch statistic can be used give a more accurate indication for a specific value.  
+NOTE: Since the cardinality of AFFILIATION is low, a count min-sketch statistic can be used give a more accurate indication for a specific value.  
 
 Cost factors and thresholds per index will be part of the discovery process to determine the optimal use of indexing.  Cost factors include considerations for overhead when processing a secondary index, as the results are individual primary index identifiers, not a range.  
 
