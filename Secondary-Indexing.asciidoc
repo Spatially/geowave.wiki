@@ -37,6 +37,8 @@ Example Feature::
 Example Primary Index Identifier (ROW ID)::
  '0178_xc456'
 
+NOTE: The primary index identifiers contain associated feature identifiers, as demonstrated in the example 'xc456'.
+
 *Possible Indices*
 
 . Primary Geospatial Index on LOCATION
@@ -157,7 +159,7 @@ To support primary and secondary index joins, each primary identifier along with
 
 *A primary index may have more than one identifier per feature. Does the secondary index reference all index identifiers?*
 
-The secondary index references only one selected index identifier.  The index references the first identifier (ROW ID), lexicographically.  As part of a robust solution for intersecting joins when inquiring multiple secondary indices, the feature ID is extracted from the index identifier.  This is discussed in more detail later in this document. 
+The secondary index references only one selected index identifier.  The index references the first identifier (ROW ID), lexicographically.  As part of a robust solution for intersecting joins when inquiring multiple secondary indices, the feature ID is extracted from the index identifier.  
 
 This approach precludes intersecting joins between primary indices and secondary indices.  A Cost Based Optimizer (CBO) fulfills a query criteria choosing between a single secondary index, intersecting joins between a set of secondary index, or a primary index.  To reason the benefit/complexity analysis of this decision, consider each action separately.  
 
@@ -171,13 +173,16 @@ For example, consider the returned primary index identifiers from each index.
 . Index(RECORD_DATE) = { 0394_jj593, 0142_yh636, 0199_xt356, 0393_uh383}
 . Index(PERSONS) = { 0142_yh636,0394_jj593, 0178_xc456, 0384_kf0394,0199_xt356}
 
-The intersection set of identifiers is {0199_xt356, 0394_jj593}.
+The intersection set of identifiers is {0199_xt356, 0394_jj593}. To protect against the possibility that each secondary index may choose a different primary identifier (in the case of duplicates) for a feature, the intersection process keys off the ID extracted from the identifier (e.g. jj593 and xt356).
 
 Suppose decomposition of the LOCATION attribute using the primary index strategy provided ranges (prefixes) 0197 - 0200 and 0201 - 0202. Intersecting with the secondary index, the only valid identifier with is 0199_xt356.    
 
 Assuming some statistics can be applied to provide some evidence on the actual number of rows that meet a set of ranges provided through primary index decomposition, a CBO can make a clear choice on using either a primary index or a set of one or more secondary indices to resolve features for a given query.
 
 One can intuit that there is not a clear benefit of intersecting joins between secondary and primary indices.  A sufficiently constrained primary index query eliminates a small set of non-matching feature using distributed filtering.   Similarly, secondary indices, when used appropriately, sufficiently reduces the number of specific features to inspect based on a query's constraints.  The scenario for using a secondary index set join with a primary index result set occurs when statistics indicate that set a select set of secondary of indices and a primary index are, in isolation, insufficiently constraining. However, attribute level statistics cannot determine a measurable outcome of a intersecting join.  Consider statistics indicate, for a given query, secondary index results in 5000 features and a primary index results in 6000 features.  Without compound indexing with its own statistics, a CBO cannot determine the overlap between the two sets of 5000 and 6000 features.  Rather, the CBO determines the size of final result set is less than 5000. Engaging the secondary indexing, incurring the associated overhead, cannot guarantee consistent results when the secondary indices do not sufficient eliminate the result set.
+
+== Secondary Index Intersection and De-duplication
+
 
 = Statistics 
 
