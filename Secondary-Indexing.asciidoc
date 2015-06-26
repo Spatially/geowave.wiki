@@ -55,7 +55,7 @@ Numeric ranges derived from two attributes (e.g. start and end) are considered a
 
 = Persistence Design
 
-The design in this section assumes Accumulo.
+The design in this section assumes Accumulo as a data store. 
 
 A secondary index is a key derived from an attribute value (or attributes in a compound scenario) associated with a primary index identifier.  For example, attribute PERSONS with value 29383 is associated with a list of primary index identifiers of those features that have a PERSONS attribute value matching exactly 29383 for a specific primary index.
 
@@ -67,7 +67,7 @@ A each primary index is a separate table.  A primary index table is named accord
 
 Yes.  The approach is consistent with primary index separation. It can be potentially easier manage multiple tables from the perspective of writes and backups.
 
-The alternative is to maintain a single table using the column family with locality configured to isolate each type of secondary index.  This approach reduces the growth of secondary index tables, one per each type of secondary index.  It is unclear if there are any performance concerns, as locality groups organize column families in separate files.  
+The alternative is to maintain a single table using the column family with locality configured to isolate each type of secondary index.  This approach reduces the growth of secondary index tables, one per each type of secondary index.  It is unclear if there are any performance gains over using locality groups.  Locality groups organize column families in separate files.  
 
 *What is the basic structure of a table?*
 
@@ -79,6 +79,17 @@ The alternative is to maintain a single table using the column family with local
 
 The table design reflects a separate row for each Primary Index identifier to attribute value association.  This permits rapid ingest.  Storing a set of index identifiers in a column value would require encoding and decoding the set for each addition/subtraction. 
 
+The example below demonstrates three features indexed on INCOME_CATEGORY in ('10-15').
+
+|=======
+|ROW ID |CF|CQ|VIS|VALUE
+|10-15|String|INCOME_CATEGORY|-|0492_xc284
+|10-15|String|INCOME_CATEGORY|-|0912_ks942
+|10-15|String|INCOME_CATEGORY|-|0894_kl038
+|=======
+
+The structure requires versioning be disabled since the ROW_ID is not unique between the different features.
+
 *How are updates and deletions manager?*
 
 In Accumulo, updates and deletions are managed using the versioning iterator.  For updates, versioning iterating selects each unique row ID with the latest time stamp.  For deletions, a deletion flag is marked on a specific ROW ID and timestamp.  All rows with the same ROW ID and older timestamp are deleted and eventually removed in a compaction.  
@@ -89,9 +100,15 @@ There are several options here to explore:
 
 . Forcing uniformity of size for the secondary index.
  Research into text indexing may find this is indeed possible and preferable.
+ 
+. Since the column family is redundant in the multi-table approach, move the attribute name to column family and the primary index identifier into the column qualifier. The column value is unused.  Updates and deletions involve removing the column.  Accumulo does support wide-rows permitting such an approach. 
 
-. Since the column family is redundant in the multi-table approach, move the attribute name to column family and the primary index identifier into the column qualifier. The column value is unimportant.  Updates and deletions involve removing the column.  Accumulo does support wide-rows permitting such an approach. Although, extra storage is required; the column value is useless.
-
+[width="15%";options="header]
+|=======
+|ROW ID |CF|CQ|VIS|VALUE
+|Attribute Value|Attribute Name|Primary Index  identifier(ROW ID)|Attribute Visibility|-
+|=======
+ 
 . Do not adjust index for updates and deletions. This results in false positives filtered during query processing. Consider that, at present, with the exception of count, updates are not considered separately from inserts in statistics.  Treating updates as inserts in the secondary index yields false positives filtered during query processing.
 
 . Off-line processing of updates and deletions.  A separate special 'visibility' can be used to flag attribute values associated with one or more features that have changed due to updates or deletions.  Periodically, the associated row ids can be reprocessed in a batch job. Reprocessing involves inserting a delete flag for the ROW ID (attribute value) and then reinserting the valid rows(with newer timestamps), omitting invalid rows.
