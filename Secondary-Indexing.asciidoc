@@ -25,7 +25,7 @@ Find the optimal set of one ore more indices to answer a query.  A query request
  PERSONS BETWEEN 1000000 AND 3000000 AND 
  INCOME_CATEGORY in ('10-15', '15-22')
 
-*Example Feature*:  
+Example Feature::
  (ID='xc456',
  LOCATION=POINT((-109.0448 37.0004)), 
  PERSONS=39474, 
