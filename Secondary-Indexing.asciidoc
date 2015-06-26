@@ -98,7 +98,7 @@ Appending some unique identifier to the ROW ID enables deletion and modification
 
 .There are several options here to explore:
 
-1 Forcing uniformity of size for the secondary index.::
+Forcing uniformity of size for the secondary index.::
  Research into text indexing may find this is indeed possible and preferable.
  
 Since the column family is redundant in the multi-table approach, move the attribute name to column family and the primary index identifier into the column qualifier. The column value is unused.  Updates and deletions involve removing the column.  Accumulo does support wide-rows permitting such an approach. 
@@ -109,13 +109,15 @@ Since the column family is redundant in the multi-table approach, move the attri
 |Attribute Value|Attribute Name|Primary Index  identifier(ROW ID)|Attribute Visibility|-
 |=======
  
-2 Do not adjust index for updates and deletions.:: 
+Do not adjust index for updates and deletions.:: 
 
 This results in false positives filtered during query processing. Consider that, at present, with the exception of count, updates are not considered separately from inserts in statistics.  Treating updates as inserts in the secondary index yields false positives filtered during query processing.
 
-3 Off-line processing of updates and deletions.::
+Off-line processing of updates and deletions.::
 
 A separate special 'visibility' can be used to flag attribute values associated with one or more features that have changed due to updates or deletions.  Periodically, the associated row ids can be reprocessed in a batch job. Reprocessing involves inserting a delete flag for the ROW ID (attribute value) and then reinserting the valid rows(with newer timestamps), omitting invalid rows.
+
+The example below uses 'xxchangedxx' as the flag.
 
 [width="15%";options="header]
 |=======
@@ -125,13 +127,13 @@ A separate special 'visibility' can be used to flag attribute values associated 
 
 *Which primary index ROW ID is referenced in a secondary index for features indexed in more than one primary index?*
 
-Consistent with approaches used for primary index and statistic selection, as communicated by the data adapter, a default option is used.  The default option uses the index with the least number if dimensions (e.g. geo-spatial over geo-temporal).  In cases where the decision requires a change or there is a conflict (two primaries with same number of dimensions), the adapter provides additional guidance.
+Consistent with approaches used for primary index and statistic selection, as communicated by the data adapter, the adapter provides a default option and permits customization.  The default option uses the index with the least number if dimensions (e.g. geo-spatial over geo-temporal).  In cases where the decision requires a change or there is a conflict (e.g. two primary index with same number of dimensions), the adapter provides additional guidance.
 
 *Should secondary indices reference primary index identifiers from all primary indices?*
 
 In this solution, only one ID is required to look up a feature.  For the purposes of extracting a feature associated with a secondary index,  the extra IDs are redundant, requiring more space and logic.  
 
-The chosen approach precludes intersecting joins of look-ups between secondary and primary indices.  Consider the example data stored in both geospatial and geotemporal indices.  Suppose, to efficiently answer the query, the system chooses a geotemporal primary index (for LOCATION and RECORD_DATE) *and* a secondary index on PERSONS.  If the secondary index only maintains primary index identifiers for the geospatial index, then intersecting join between index inquiries cannot be processed, as the identifier do not match between the indices.  
+The chosen approach precludes intersecting joins of look-ups between secondary and primary indices.  Consider the example data stored in both geospatial and geotemporal indices.  Suppose, to efficiently answer the query, the system chooses a geotemporal primary index (for LOCATION and RECORD_DATE) *and* a secondary index on PERSONS.  If the secondary index only maintains primary index identifiers for the geospatial index, then intersecting join between index inquiries cannot be processed, as the identifier does not match between the two indices.  
 
 To support primary and secondary index joins, each primary identifier along with the primary index type must be maintained with the secondary index.  The answer to the next question provides additional details.
 
@@ -139,9 +141,9 @@ To support primary and secondary index joins, each primary identifier along with
 
 The secondary index references only one selected index identifier.  The index references the first identifier (ROW ID), lexicographically.  As part of a robust solution for intersecting joins when inquiring multiple secondary indices, the feature ID is extracted from the index identifier.  This is discussed in more detail later in this document. 
 
-This approach precludes intersecting joins between primary indices and secondary indices.  A Cost Based Optimizer (CBO) fulfills a query criteria choosing between a single secondary index, intersecting joins between a set of secondary, or a primary index.  To reason the benefit/complexity analysis of this decision, consider each action separately.  
+This approach precludes intersecting joins between primary indices and secondary indices.  A Cost Based Optimizer (CBO) fulfills a query criteria choosing between a single secondary index, intersecting joins between a set of secondary index, or a primary index.  To reason the benefit/complexity analysis of this decision, consider each action separately.  
 
-In a primary index scan, the query is decomposed into a set of ranges.  Distributed filtering is applied to each discovered row to eliminate features that do not meet the query's criteria.  Using the example query in a geospatial primary index, the LOCATION attribute is decomposed into a set of ROW ranges, provided to the table scanner.  The distributed filter (iterator) further eliminates rows that fail to meet the query's criteria (e.g. INCOME_CATEGORY IN ('10-15', '15-22')).
+In a primary index scan, the query is decomposed into a set of ranges.  Distributed filtering is applied to each discovered row to eliminate features that do not meet the query's criteria.  Using the example query in a geospatial primary index, the LOCATION attribute is decomposed into a set of ROW ranges, provided to the index table scanner.  The distributed filter (iterator) further eliminates rows that fail to meet the query's criteria (e.g. INCOME_CATEGORY IN ('10-15', '15-22')).
 
 In a secondary index scan, the CBO may choose any or all of the secondary indices.  The final result of ROW IDs is the intersection across the set of ROW IDS from each secondary index inquiry: Index(INCOME_CATEGORY) &#x2229; Index(PERSONS) &#x2229; Index(RECORD_DATE)
 
@@ -155,7 +157,7 @@ Suppose decomposition of the LOCATION attribute using the primary index strategy
 
 Assuming some statistics can be applied to provide some evidence on the actual number of rows that meet a set of ranges provided through primary index decomposition, a CBO can make a clear choice on using either a primary index or a set of one or more secondary indices to resolve features for a given query.
 
-One can intuit that there is not a clear benefit of applying distributed filtering during a primary index range scan in lieu of merging primary index range decomposition with secondary index results to select the set of rows to fetch from a primary index.  Secondary index query processing involves a preprocessing step to find a select set of specific ROW IDs.  This step involves range scans on tables, one for each secondary index. The secondary indices do not preclude distributed filtering.  They do introduce some additional measurable overhead.
+One can intuit that there is not a clear benefit of intersecting joins between secondary and primary indices.  A sufficiently constrained primary index query eliminates a small set of non-matching feature using distributed filtering.   Similarly, secondary indices, when used appropriately, sufficiently reduces the number of specific features to inspect based on a query's constraints.  The scenario for using a secondary index set join with a primary index result set occurs when statistics indicate that set a select set of secondary of indices and a primary index are, in isolation, insufficiently constraining. However, attribute level statistics cannot determine a measurable outcome of a intersecting join.  Consider statistics indicate, for a given query, secondary index results in 5000 features and a primary index results in 6000 features.  Without compound indexing with its own statistics, a CBO cannot determine the overlap between the two sets of 5000 and 6000 features.  Rather, the CBO determines the size of final result set is less than 5000. Engaging the secondary indexing, incurring the associated overhead, cannot guarantee consistent results when the secondary indices do not sufficient eliminate the result set.
 
 == MORE TO COME...
 
