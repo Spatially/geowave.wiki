@@ -134,7 +134,7 @@ SimpleFeature::
 	- attribute names are unqualified (namespaceURI == null)
 
 SimpleFeatureType::
-    An OGC specification for defining geospatial features.  Defines a simple feature model of attributes in a prescribed order by defining the names, types, and other metadata (nullable, etc) of a feature. Think of it as a Map of Name:Values where the values are typed.  This interface also defines several helper methods that only make sense given the above constraints.  Name conflict is not permitted (in order to allow lookup by a simple String).  For reference these are the limitations of a SimpleFeatureType:
+    An OGC specification for defining geospatial features.  Defines a simple feature model of attributes in a prescribed order by defining the names, types, and other metadata (nullable, etc) of a feature. Think of it as a Map of Name:Values where the values are typed.  This interface also defines several helper methods that only make sense given the above constraints.  Name conflict is not permitted (in order to allow lookup by a simple String).  Leveraging this standard is one of the easiest ways to get GIS data into GeoWave.  For reference these are the limitations of a SimpleFeatureType:
 
 	* Attributes - properties limited to attributes only!
 	* Attributes - List collection - ie. order of attributes matters
@@ -142,7 +142,6 @@ SimpleFeatureType::
 	* Attribute lookup by name (ie String)
 	* getSuper() is null, required for point 3 
 
-Leveraging this standard is one of the easiest ways to get GIS data into GeoWave
 Single Tier Index Strategy::
      *(TBD)*
 Statistics::
