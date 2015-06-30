@@ -142,7 +142,7 @@ SimpleFeatureType::
 	* Attribute lookup by name (ie String)
 	* getSuper() is null, required for point 3 
 
-    Leveraging this standard is one of the easiest ways to get GIS data into GeoWave
+Leveraging this standard is one of the easiest ways to get GIS data into GeoWave
 Single Tier Index Strategy::
      *(TBD)*
 Statistics::
