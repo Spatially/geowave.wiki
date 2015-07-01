@@ -14,8 +14,7 @@ This single node development VM configuration will enable you to see a functiona
  * Ensure the Accumulo and other services are running
 . Run the HDP Sandbox GeoWave installation and configuration script
  * The script will pause when creating the geowave Accumulo user. Set the password to geowave
-. When the script completes you'll be able to view content served through GeoServer WMS
- * http://localhost:8993/geoserver/geowave/wms?service=WMS&version=1.1.0&request=GetMap&layers=geowave:ne_50m_admin_0_countries&styles=&bbox=-180.0,-90.0,180.0,90.0&width=768&height=384&srs=EPSG:4326&format=application/openlayers
+. When the script completes you'll be able to view content served through  http://localhost:8993/geoserver/geowave/wms?service=WMS&version=1.1.0&request=GetMap&layers=geowave:ne_50m_admin_0_countries&styles=&bbox=-180.0,-90.0,180.0,90.0&width=768&height=384&srs=EPSG:4326&format=application/openlayers[GeoServer WMS]
 
 == Configuration Script
 
