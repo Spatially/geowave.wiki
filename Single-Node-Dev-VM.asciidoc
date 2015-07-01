@@ -2,6 +2,7 @@
 
 This single node development VM configuration will enable you to see a functional GeoWave installation with a small amount of data from a shapefile loaded and layers configured in GeoServer.
 
+[source,bash]
 ----
 A script test
 ----
