@@ -4,6 +4,8 @@ This single node development VM configuration will enable you to see a functiona
 
 == Procedure 
 
+. Download the HDP 2.3 Sandbox VM, import and get it running
+ * http://hortonworks.com/hdp/downloads/
 . Log into Ambari http://127.0.0.1:8080/ using admin/admin
 . Add Accumulo service
  * Actions->Add Service and follow the wizard steps to install Accumulo   
