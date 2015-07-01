@@ -30,9 +30,9 @@ geowave user password. The script expects that you will set the account password
 # Install GeoWave on Hortonworks Sandbox VM using RPMs and Puppet
 #
 # Assumptions: 
-#   - Your VM has a working Internet connection
-#   - Your Accumulo root user account password has been set to admin
-#   - When prompted by Accumulo you'll set the geowave user password to geowave
+#  - Your VM has a working Internet connection
+#  - Your Accumulo root user account password has been set to admin
+#  - When prompted by Accumulo you'll set the geowave user password to geowave
 #
 echo -e "\nStep 1 of 5: Installing GeoWave\n---------------------------------------\n"
 	
@@ -40,8 +40,9 @@ rpm -Uvh http://s3.amazonaws.com/geowave-rpms/release/noarch/geowave-repo-1.0-3.
 yum -y --enablerepo=geowave install geowave-puppet
 puppet module install puppetlabs-stdlib
 
-# I use port 8993 as it's already configured in the VM port forwarding and not used by default
-# If you decide to use the solr service you'll have to pick a new unused port
+# I use port 8993 as it's already configured in the VM port forwarding 
+# and not used by default. If you decide to use the solr service you'll 
+# have to pick a new unused port
 cat << EOF > /tmp/geowave.pp
 class { 'geowave::repo': repo_enabled => 1, } ->
 class { 'geowave':
@@ -56,7 +57,8 @@ EOF
 
 puppet apply /tmp/geowave.pp
 
-# Configure Accumulo - You will be prompted to create a password for the geowave user. I suggest geowave as the password
+# Configure Accumulo - You will be prompted to create a password for the 
+# geowave user which you'll set to geowave
 # Manual Steps Documentation: http://ngageoint.github.io/geowave/documentation.html#accumulo-configuration
 echo -e "\nStep 2 of 5: Configuring Accumulo\n---------------------------------------\n"
 cat << EOF > /tmp/accumulo-commands
@@ -68,7 +70,8 @@ config -ns geowave -s table.classpath.context=geowave
 exit
 EOF
 
-# This is assuming you set admin as the password of the root user when you configured the Accumulo service
+# This is assuming you set admin as the password of the root user when you 
+# configured the Accumulo service
 accumulo shell -u root -p 'pass:admin' -fv /tmp/accumulo-commands
 
 # Download a small data file and ingest
