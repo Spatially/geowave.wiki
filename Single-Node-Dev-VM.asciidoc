@@ -2,19 +2,19 @@
 
 This single node development VM configuration will enable you to see a functional GeoWave installation with a small amount of data from a shapefile loaded and layers configured in GeoServer.
 
-== Procedure
+== Procedure 
 
-.1) Log into Ambari http://127.0.0.1:8080/ using admin/admin
-.1) Add Accumulo service
-   Actions->Add Service and follow the wizard steps to install Accumulo   
-   The script expects that the root user will have a password of admin
-   Set passwords and accept the defaults for the rest
-   Ensure the Accumulo and other services are running
-.1) Run the HDP Sandbox GeoWave installation and configuration script
-   This version of HDP uses Accumulo 1.7 which we haven't yet tested. This basic example seems to work.
-   The script will pause when creating the geowave Accumulo user. Set the password to geowave
-.1) When the script completes you'll be able to view content served through GeoServer WMS
-   http://localhost:8993/geoserver/geowave/wms?service=WMS&version=1.1.0&request=GetMap&layers=geowave:ne_50m_admin_0_countries&styles=&bbox=-180.0,-90.0,180.0,90.0&width=768&height=384&srs=EPSG:4326&format=application/openlayers
+. Log into Ambari http://127.0.0.1:8080/ using admin/admin
+. Add Accumulo service
+ * Actions->Add Service and follow the wizard steps to install Accumulo   
+ * The script expects that the root user will have a password of admin
+ * Set passwords and accept the defaults for the rest
+ * Ensure the Accumulo and other services are running
+. Run the HDP Sandbox GeoWave installation and configuration script
+ * This version of HDP uses Accumulo 1.7 which we haven't yet tested. This basic example seems to work.
+ * The script will pause when creating the geowave Accumulo user. Set the password to geowave
+. When the script completes you'll be able to view content served through GeoServer WMS
+ * http://localhost:8993/geoserver/geowave/wms?service=WMS&version=1.1.0&request=GetMap&layers=geowave:ne_50m_admin_0_countries&styles=&bbox=-180.0,-90.0,180.0,90.0&width=768&height=384&srs=EPSG:4326&format=application/openlayers
 
 [source,bash]
 ----
