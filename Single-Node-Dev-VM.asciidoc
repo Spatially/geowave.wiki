@@ -20,6 +20,9 @@ This single node development VM configuration will enable you to see a functiona
 
 After Accumulo has been added to the HDP VM and all services are reporting as healthy copy the script below onto the VM and execute to finish configuration of Accumulo and install and configure the GeoWave components.
 
+*_Note:_* During the Accumulo configuration portion the script will pause waiting for you to set the
+geowave user password. The script expects that you will set the account password to geowave.
+
 [source,bash]
 ----
 #!/bin/bash
