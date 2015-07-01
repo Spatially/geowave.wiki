@@ -7,8 +7,6 @@ This single node development VM configuration will enable you to see a functiona
 #!/bin/bash
 #
 # Install GeoWave on Hortonworks Sandbox VM using RPMs and Puppet
-#	
-# Puppet client is already installed, add Puppet standard libs, configure GeoWave repo and install
 #
 # Assumptions: 
 #   - You have a working Internet connection
