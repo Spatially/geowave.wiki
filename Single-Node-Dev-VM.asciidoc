@@ -29,7 +29,7 @@ After Accumulo has been added to the HDP VM and all services are reporting as he
 # Assumptions: 
 #   - You have a working Internet connection
 #   - Your Accumulo root user account password has been set to admin
-#   - When prompted to set the geowave you will set the password to geowave
+#   - When prompted by Accumulo you'll set the geowave user password to geowave
 #
 echo -e "\nStep 1 of 5: Installing GeoWave\n---------------------------------------\n"
 	
