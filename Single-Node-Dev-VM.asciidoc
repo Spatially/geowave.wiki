@@ -27,7 +27,7 @@ After Accumulo has been added to the HDP VM and all services are reporting as he
 # Install GeoWave on Hortonworks Sandbox VM using RPMs and Puppet
 #
 # Assumptions: 
-#   - You have a working Internet connection
+#   - Your VM has a working Internet connection
 #   - Your Accumulo root user account password has been set to admin
 #   - When prompted by Accumulo you'll set the geowave user password to geowave
 #
