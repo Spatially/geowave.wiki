@@ -16,7 +16,7 @@ This single node development VM configuration will enable you to see a functiona
  * The script will pause when creating the geowave Accumulo user. Set the password to geowave
 . When the script completes you'll be able to view ingested content on an OpenLayers map via WMS
 
-== Configuration Script
+== HDP Sandbox GeoWave installation and configuration script
 
 After Accumulo has been added to the HDP VM and all services are reporting as healthy copy the script below onto the VM and execute to finish configuration of Accumulo and install and configure the GeoWave components.
 
