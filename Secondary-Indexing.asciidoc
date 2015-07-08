@@ -241,9 +241,9 @@ The choice of N for N-grams is based on the following factors.
 .  Distribution of data over each unique N-gram. 
 .  Expected Query Size.
 
-Suppose N=2 and the index contains many indexed keys for 'ea'.  To process a query for 'beach', rather than search for all 2-grams composed from 'beach', the system should pick the 2-gram with the smallest cardinality.  If, for example, 'be' occurs infrequently, then searching on 'be' alone is sufficient.  If the system can determine that both 'be' and 'ac' reduce the possible resulting set of identifiers, the text index can perform an in-memory set intersection of the results of scans for both 2-grams.
+Suppose N=2 and the index contains many text values containing 'ea'.  To process a query for 'beach', rather than search for all 2-grams composed from 'beach', the system should pick the 2-gram with the smallest cardinality.  If, for example, 'be' occurs infrequently, then searching on 'be' alone is sufficient.  If the system can determine that both 'be' and 'ac' reduce the possible resulting set of identifiers, the text index can perform an in-memory set intersection of the results of scans for both 2-grams.
 
-Using a larger value of N reduces the search space, this reducing the possibility of any one N-gram representing a disproportionate number of identifiers.  The caveat with a larger value of N is that query criteria with text smaller than N can only be answered with range scans over multiple N-grams.  As an example, consider N=3 and the following different search criteria (assuming lower case alphabetic):
+Using a larger value of N reduces the search space, this reducing the possibility of any one N-gram representing a disproportionate number of text values.  The caveat with a larger value of N is that query criteria with text smaller than N can only be answered with range scans over multiple N-grams.  As an example, consider N=3 and the following different search criteria (assuming lower case alphabetic):
 
 . '%ea%' - The set of N-grams include '_ea','aea','bea','cea'...'eaa','eab','eac'...'ea_'.  
 . '%a' -  The set of N-grams include 'aa_','ba_'...'za_'.
@@ -253,11 +253,12 @@ Of three cases, only the last one is efficient.  In the first two cases, one can
 
 Some index systems choose multiple values of N, choosing the most optimal to answer a specific query.  Another common approach is to use a hierarchical approach.  Thus, the highest tier could 2-gram, the next tier is 3-gram, etc.  Each tier reduces the search space.
 
-The proposal here is to index over N-grams where N is 2 and 3.  Recall secondary indices efficacy is predicated on significant and measurable reduction of the searchable set of primary index identifiers.  2-grams can be used until the cardinality reaches some predefined limit (percentage of population).  Once reached, a specific 2-gram can be removed and flagged as not useful.   The index can first check the cardinality for a 2-gram.  If the 2-gram is flagged as not useful, the index can then use the 3-gram.  
+The proposal at the moment is to index over N-grams where N is 2 and 3.  Recall secondary indices efficacy is predicated on significant and measurable reduction of the searchable set of primary index identifiers.  2-grams can be used until the cardinality reaches some predefined limit (percentage of population).  Once reached, a specific 2-gram can be removed and flagged as not useful.   The index can first check the cardinality for a 2-gram.  If the 2-gram is flagged as not useful, the index can then use the 3-gram.  
 
-The above process could be extended to include higher levels of N. The number of rows stored for each N-gram increased significantly with each subsequent value N. 
+The above process could be extended to include higher levels of N. The number of rows stored for each N-gram increased significantly with each subsequent value N. The maximum cardinality across all possible N-gram as N increases approaches 1 (lower bound).  The upper bound for an N-gram is the population size of index identifiers.   
 
-The maximum cardinality across all possible N-gram as N increases approaches 1 (lower bound).  The upper bound for an N-gram is the population size of index identifiers.   
+The proposal is two support a two tier system.  The first tier is the n-gram.  The second tier is the actual value.  The has two types data in the Big Table ROW IDs and two Column Families.  
+The first level associates an n-gram to a set of values.  The second level associates a value to a set of index identifiers.   Query processing is made up of two steps.  The first step is to divide a query into n-grams to locate a matching set of values.  Fine grain filtering on the values further constrain the list.  Then each value is extracted from the second step to get the final set of index identifiers.
 
 
 == Range Processing
