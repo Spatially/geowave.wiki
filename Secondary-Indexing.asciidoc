@@ -70,7 +70,9 @@ For GeoWave, the primary index is range based index (e.g. bounding rectangle, bo
 
 The generalization of an index should include the ability to create compound keys.  Geo-temporal is an example.  There may be some limitations.  Numeric indices can be managed using techniques for primary indices (ie. Space Filling Curve).  Text may be limited to equality.  The design should not impede further future development.
 
-Numeric ranges derived from two attributes (e.g. start and end) are considered a type of compound key for this discussion.  For the moment, this document will not derive a distinction from a single attribute representative of a range, such as start+end or start+duration.  
+Numeric ranges derived from two attributes (e.g. start and end) are considered a type of compound key for this discussion. This document does not derive a distinction from a single attribute representative of a range, such as start+end or start+duration.  
+
+The values associated with each compound key should be preserved with the key in order apply finer grained filtering over the secondary index.  Fine grain filtering minimizes the amount false positives answered through a secondary index search.   
 
 = Persistence Design
 
@@ -93,19 +95,24 @@ The alternative is to maintain a single table using the column family with local
 [width="15%";options="header]
 |=======
 |ROW ID |CF|CQ|VIS|VALUE
-|Attribute Value|Attribute Type|Attribute Name|Attribute Visibility|Primary Index  identifier(ROW ID)
+|Key|Index ID|Primary Index Type ID|Attribute Visibility|Primary Index Identifier(ROW ID)
+|Key|Index ID|Attribute Name|Attribute Visibility|Attribute Value
 |=======
 
 The table design reflects a separate row for each Primary Index identifier to attribute value association.  This permits rapid ingest.  Storing a set of index identifiers in a column value would require encoding and decoding the set for each addition/subtraction. 
 
-The example below demonstrates three features indexed on INCOME_CATEGORY in ('10-15').
+The Storage of the attribute value is only required if the ROW_ID is not same as the attribute value. For example, an ID derived from a Hilbert curve reflects the any Geometry within a cell.  
+
+The example below demonstrates three features indexed on INCOME_CATEGORY in ('10-15') for an index called ICAT
 
 |=======
 |ROW ID |CF|CQ|VIS|VALUE
-|10-15|String|INCOME_CATEGORY|-|0492_xc284
-|10-15|String|INCOME_CATEGORY|-|0912_ks942
-|10-15|String|INCOME_CATEGORY|-|0894_kl038
+|10-15|ICAT|SPATIAL_VECTOR|-|0492_xc284
+|10-15|ICAT|SPATIAL_VECTOR|-|0912_ks942
+|10-15|ICAT|SPATIAL_VECTOR|-|0894_kl038
 |=======
+
+For simplicity, when the ROW_ID reflects the a specific name and type of attribute, the Index ID may reflect both name and type (e.g. INCOME_CATEGORY_STRING).
 
 The structure requires versioning be disabled since the ROW_ID is not unique between the different features.
 
@@ -121,12 +128,12 @@ Forcing uniformity of size for the secondary index.::
  Research into text indexing may find this is indeed possible and preferable.
 
 Place primary index identifier in the column qualifier.::
-Since the column family is redundant in the multi-table approach, move the attribute name to column family and the primary index identifier into the column qualifier. The column value is unused.  Updates and deletions involve removing the column.  Accumulo does support wide-rows permitting such an approach. 
+Since the column family is redundant in the multi-table approach, move the primary index type ID to column family and the primary index identifier into the column qualifier. The column value is attribute value (values for compound key) used to derive the key.  Updates and deletions involve removing the column.  Accumulo does support wide-rows permitting such an approach. 
 
 [width="15%";options="header]
 |=======
 |ROW ID |CF|CQ|VIS|VALUE
-|Attribute Value|Attribute Name|Primary Index  identifier(ROW ID)|Attribute Visibility|-
+|Key|Primary Index Type ID|Primary Index  identifier(ROW ID)|Attribute Visibility|Attribute Value(s)
 |=======
  
 Do not adjust index for updates and deletions.:: 
@@ -142,7 +149,7 @@ The example below uses 'xxchangedxx' as the flag.
 [width="15%";options="header]
 |=======
 |ROW ID |CF|CQ|VIS|VALUE
-|Attribute Value|Attribute Type|Attribute Name|'xxchangedxx'|'-'
+|Key|Index ID|Primary Index Type ID|'xxchangedxx'|'-'
 |=======
 
 *Which primary index ROW ID is referenced in a secondary index for features indexed in more than one primary index?*
@@ -179,7 +186,7 @@ Suppose decomposition of the LOCATION attribute using the primary index strategy
 
 Assuming some statistics can be applied to provide some evidence on the actual number of rows that meet a set of ranges provided through primary index decomposition, a CBO can make a clear choice on using either a primary index or a set of one or more secondary indices to resolve features for a given query.
 
-One can intuit that there is not a clear benefit of intersecting joins between secondary and primary indices.  A sufficiently constrained primary index query eliminates a small set of non-matching feature using distributed filtering.   Similarly, secondary indices, when used appropriately, sufficiently reduces the number of specific features to inspect based on a query's constraints.  The scenario for using a secondary index set join with a primary index result set occurs when statistics indicate that set a select set of secondary of indices and a primary index are, in isolation, insufficiently constraining. However, attribute level statistics cannot determine a measurable outcome of a intersecting join.  Consider statistics indicate, for a given query, secondary index results in 5000 features and a primary index results in 6000 features.  Without compound indexing with its own statistics, a CBO cannot determine the overlap between the two sets of 5000 and 6000 features.  Rather, the CBO determines the size of final result set is less than 5000. Engaging the secondary indexing, incurring the associated overhead, cannot guarantee consistent results when the secondary indices do not sufficient eliminate the result set.
+One can intuit that there is not a clear benefit of intersecting joins between secondary and primary indices.  A sufficiently constrained primary index query eliminates a small set of non-matching feature using distributed filtering.   Similarly, secondary indices, when used appropriately, sufficiently reduces the number of specific features to inspect based on a query's constraints.  The scenario for using a secondary index set join with a primary index result set occurs when statistics indicate that set a select set of secondary of indices and a primary index are, in isolation, insufficiently constraining. However, attribute level statistics cannot determine a measurable outcome of a intersecting join.  Consider statistics indicate, for a given query, secondary index results in 5000 features and a primary index results in 6000 features.  Without compound indexing with its own statistics, a CBO cannot determine the overlap between the two sets of 5000 and 6000 features.  Rather, the CBO determines the size of final result set is less than or equal to  5000. Engaging the secondary indexing, incurring the associated overhead, cannot guarantee consistent results when the secondary indices do not sufficient eliminate the result set.
 
 == Secondary Index Intersection and De-duplication
 
