@@ -13,6 +13,7 @@ This single node development VM configuration will enable you to see a functiona
  * Set passwords and accept the defaults for the rest
  * Ensure the Accumulo and other services are running
 . Run the HDP Sandbox GeoWave installation and configuration script
+ * The root password to the VM is hadoop
  * The script will pause when creating the geowave Accumulo user. Set the password to geowave
 . When the script completes you'll be able to view ingested content on an OpenLayers map via WMS
 
@@ -46,7 +47,7 @@ puppet module install puppetlabs-stdlib
 cat << EOF > /tmp/geowave.pp
 class { 'geowave::repo': repo_enabled => 1, } ->
 class { 'geowave':
-  geowave_version       => '0.8.7',
+  geowave_version       => '0.8.8.1',
   hadoop_vendor_version => 'hdp2',
   install_accumulo      => true,
   install_app           => true,
@@ -65,7 +66,7 @@ cat << EOF > /tmp/accumulo-commands
 createuser geowave
 createnamespace geowave
 grant NameSpace.CREATE_TABLE -ns geowave -u geowave 
-config -s general.vfs.context.classpath.geowave=hdfs://sandbox.hortonworks.com:8020/apps/accumulo/classpath/geowave/0.8.7-hdp2/[ <http://sandbox.hortonworks.com:8020/apps/accumulo/classpath/geowave/0.8.7-hdp2/%5B> ^.].*.jar
+config -s general.vfs.context.classpath.geowave=hdfs://sandbox.hortonworks.com:8020/apps/accumulo/classpath/geowave/0.8.8.1-hdp2/[^.].*.jar
 config -ns geowave -s table.classpath.context=geowave
 exit
 EOF
