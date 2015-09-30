@@ -37,14 +37,14 @@ The chosen partition for each item is called the primary partition of that item.
 
      primaries <- items in primary partition
      neighorSet <- {}
-     for each item $$P_i$$ primary in primaries
+     for each item P_i primary in primaries
          remove item from primaries
-         for each item $$P_j$$ in primaries
-             dist = distance($$I_i$$, $$I_j$$)
-             if (dist < \delta) then add tuple ($$I_i$$, $$I_j$$, dist) to neighorSet
-         for each item $$O_j$$ in secondaries
-             dist = distance($$I_i$$, $$O_j$$)
-             if (dist < \delta) then add tuple ($$I_i$$, $$O_j$$, dist) to neighorSet
+         for each item P_j in primaries
+             dist = distance(I_i, I_j)
+             if (dist < delta) then add tuple (I_i, I_j, dist) to neighorSet
+         for each item O_j in secondaries
+             dist = distance(I_i, O_j)
+             if (dist < delta) then add tuple (I_i, O_j, dist) to neighorSet
      return neighborSet
 
 
@@ -55,9 +55,9 @@ There will be duplicate outputs across partitions.  This occurs in two cases.  F
 The algorithms supports a form of secondary partitioning.  The computing infra-structure may not support  MANY small partitions in the initial partitioning step (Map).  This is evident if the shuffle phase takes an exceedingly long time to process.  The solution is to increase the grid cell size.  However, this increase the cardinality of items $$M_p$$ in each partition _p_, thus adversely affecting run time.  The solution is to apply secondary partitioning.
 
 Secondary partitioning uses the SAME index strategy with a small grid size (as determined a by 'factor').  The secondary partitioning further divided the items into smaller partitions within the neighbor search phase.  Thus the search algorithm is altered slightly.
-    for each item $$P_j$$ in primaries within partition _p_
+    for each item P_j in primaries within secondary partition S_p
 and
-    for each item $$O_j$$ in secondaries within partition _p_
+    for each item O_j in secondaries within secondary partition S_p
 
 *NOTE:* Do not confuse secondary partitioning with assigned secondary partitions.
 
@@ -68,6 +68,13 @@ DBScan is implemented on the fore-mentioned algorithm.   DBScan is iterative.  T
 * The number of resulting polygons from the current iteration does not change from the prior iteration, indicating no additional unions occurred. 
 * A single partition (e.g. the world) is created and processed in the current iteration.  
 
-# Geometries
+## Geometries
 
-Each geometry is counted as one when included in a cluster.  As a geometry may span across multiple regions, only the closest point between two geometries is considered when forming the polygons.  The closest point may be 
+Each geometry is counted as one when included in a cluster.  As a geometry may span across multiple regions, only the closest point between two geometries is considered when forming the polygons.  The closest point may be on a line segment.  For lines and segments, only dense points along the those segments are considered.  For polygons that intersect, the closest point may be within the geometry.
+
+## Compression
+
+For dense regions, the number of items may be large.  There are two techniques to handle this situation so that the upper bound O($$M_p$$) for time and space is never reached. First, points that exceed the minimum (100, max(100, Minimum Neighbor Threshold)) are compressed into a single polygon.  This reduces space requirements.  Second, a pre-processing step, using the same approach compresses dense regions to single polygons, before proceeding the with algorithm.  This effectively compresses many items with a single item.  In dense areas within a secondary partition, this compressed polygon is nearly equivalent to all items within the secondary partition.    
+
+*NOTE:* An option in consideration is to simply treat all items in a secondary partition as close without computing individual distances.  
+
