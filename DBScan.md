@@ -31,7 +31,7 @@ The distance function assume geo-spatial proximity as one of the primary measure
 
 The solution for near neighbor search involves partitioning the data such that neighboring items are in the same partition.  The GeoWave indexing strategy creates geo-hashes as a partition identifier (Mapper key).   The width of a grid cell, manually set by a parameter, determines the dimensions of the grid (thus, the upper bound on the number of partitions). The width of cell must exceed twice the maximum distance threshold for neighbors.  Choosing a fine-grain grid reduces the size of the partitions and increase the number of partitions.   Using the index strategy allows support of any mix of dimensions including time. 
 
-In each partition, the items are compared to each other using a distance function (i.e. Reducer).  A pair of items are neighbors if they have a distance less than the maximum distance threshold \delta.  For ![equation](http://latex.codecogs.com/gif.latex?M_p)  items in a partition _p_, the run time has an upper bound ![equation](http://latex.codecogs.com/gif.latex?M_p^2/2), thus, ![equation](http://latex.codecogs.com/gif.latex?O%28M_p%29).
+In each partition, the items are compared to each other using a distance function (i.e. Reducer).  A pair of items are neighbors if they have a distance less than the maximum distance threshold \delta.  For ![equation](http://latex.codecogs.com/gif.latex?M_p)  items in a partition _p_, the run time has an upper bound ![equation](http://latex.codecogs.com/gif.latex?M_p^2/2), thus, ![equation](http://latex.codecogs.com/gif.latex?O%28M_p^2%29).
 
 The chosen partition for each item is called the primary partition of that item.  Geometries other than points may be placed in more than one primary partition.  Items that are rarely in the exact middle of a partition.  Thus, to form the full set of neighbors, items are also submitted to neighbor partitions (within threshold distance).  Items included in a neighbor partition are labeled as secondary.    The distinction of primary and secondary is used in the search step within the partition.  Secondary items are passive participants in the search.   The basic algorithm is as follows:
 
@@ -65,10 +65,12 @@ Secondary partitioning uses the SAME index strategy with a small grid size (as d
 
 #DB Scan
 
-DBScan is implemented on the fore-mentioned algorithm.   DBScan is iterative.  The first iteration creates polygons over dense sets of items.  Subsequent iterations consume polygons from prior iterations, to find and union close polygons (intersecting or within threshold distance). The grid cell size is increased by a factor for each iteration, as the polygons grow in size.   The algorithm iterates until one of three activities occur.
+DBScan is implemented on the fore-mentioned algorithm.   DBScan is iterative.  The first iteration creates polygons over dense sets of items.  Subsequent iterations consume polygons from prior iterations, to find and union close polygons (intersecting or within threshold distance). The grid cell size is increased for each iteration, as the polygons grow in size (the precision factor is decreased).   The algorithm iterates until one of three activities occur.
 * A maximum number of iterations occurs
 * The number of resulting polygons from the current iteration does not change from the prior iteration, indicating no additional unions occurred. 
-* A single partition (e.g. the world) is created and processed in the current iteration.  
+* A single partition (e.g. the world) is created and processed in the current iteration (i.e. precision factor ~ 0).  
+
+Secondary partitioning is not used in subsequent iterations as the population of polygons is considerably smaller and there is a risk of creating large amounts of secondary partitions for each polygon.
 
 ## Geometries
 
@@ -76,7 +78,7 @@ Each geometry is counted as one when included in a cluster.  As a geometry may s
 
 ## Compression
 
-For dense regions, the number of items may be large.  There are two techniques to handle this situation so that the upper bound ![equation](http://latex.codecogs.com/gif.latex?O%28M_p%29) for time and space is never reached. First, points that exceed the minimum (100, max(100, Minimum Neighbor Threshold)) are compressed into a single polygon.  This reduces space requirements.  Second, a pre-processing step, using the same approach compresses dense regions to single polygons, before proceeding the with algorithm.  This effectively compresses many items with a single item.  In dense areas within a secondary partition, this compressed polygon is nearly equivalent to all items within the secondary partition.    
+For dense regions, the number of items may be large.  There are two techniques to handle this situation so that the upper bound ![equation](http://latex.codecogs.com/gif.latex?O%28M_p^2%29) for time and space is never reached. First, points that exceed the minimum (100, max(100, Minimum Neighbor Threshold)) are compressed into a single polygon.  This reduces space requirements.  Second, a pre-processing step, using the same approach compresses dense regions to single polygons, before proceeding the with algorithm.  This effectively compresses many items with a single item.  In dense areas within a secondary partition, this compressed polygon is nearly equivalent to all items within the secondary partition.    
 
 *NOTE:* An option in consideration is to simply treat all items in a secondary partition as close without computing individual distances.  
 
