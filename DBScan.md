@@ -29,11 +29,11 @@ Just prior to developing DBScan, support for subclass of Near-Neighbors class of
 # Near Neighbors
 The distance function assume geo-spatial proximity as one of the primary measures, meeting requirements 1 and 2.  Incrementally applied, the infrastructure could be used to build a nearest neighbor graph, clusters, etc.  An example use case is finding those items whose cardinality of the set of neighbors exceed some minimum bound.
 
-The solution for near neighbor search involves partitioning the data such that neighboring items are in the same partition.  The GeoWave indexing strategy creates geo-hashes as a partition identifier (Mapper key).   The width of a grid cell, manually set by a parameter, determines the dimensions of the grid (thus, the upper bound on the number of partitions). The width of cell must exceed twice the maximum distance threshold (\delta) for neighbors.  Choosing a fine-grain grid reduces the size of the partitions and increase the number of partitions.   Using the index strategy allows support of any mix of dimensions including time. 
+The solution for near neighbor search involves partitioning the data such that neighboring items are in the same partition.  The GeoWave indexing strategy creates geo-hashes as a partition identifier (Mapper key).   The width of a grid cell, manually set by a parameter, determines the dimensions of the grid (thus, the upper bound on the number of partitions). The width of cell must exceed twice the maximum distance threshold for neighbors.  Choosing a fine-grain grid reduces the size of the partitions and increase the number of partitions.   Using the index strategy allows support of any mix of dimensions including time. 
 
-In each partition, the items are compared to each other using a distance function (i.e. Reducer).  A pair of items are neighbors if they have a distance less than the maximum distance threshold \delta.  For $$M_p$$ items in a partition _p_, the run time has an upper bound $$M_p$$^2/2, thus, O($$M_p$$).
+In each partition, the items are compared to each other using a distance function (i.e. Reducer).  A pair of items are neighbors if they have a distance less than the maximum distance threshold \delta.  For ![equation](http://latex.codecogs.com/gif.latex?M_p)  items in a partition _p_, the run time has an upper bound ![equation](http://latex.codecogs.com/gif.latex?M_p^2/2), thus, ![equation](http://latex.codecogs.com/gif.latex?O%28M_p%29).
 
-The chosen partition for each item is called the primary partition of that item.  Geometries other than points may be placed in more than one primary partition.  Items that are rarely in the exact middle of a partition.  Thus, to form the full set of neighbors, items are also submitted to neighbor partitions (within \delta distance).  Items included in a neighbor partition are labeled as secondary.    The distinction of primary and secondary is used in the search step within the partition.  Secondary items are passive participants in the search.   The basic algorithm is as follows:
+The chosen partition for each item is called the primary partition of that item.  Geometries other than points may be placed in more than one primary partition.  Items that are rarely in the exact middle of a partition.  Thus, to form the full set of neighbors, items are also submitted to neighbor partitions (within threshold distance).  Items included in a neighbor partition are labeled as secondary.    The distinction of primary and secondary is used in the search step within the partition.  Secondary items are passive participants in the search.   The basic algorithm is as follows:
 
      primaries <- items in primary partition
      neighorSet <- {}
@@ -48,16 +48,18 @@ The chosen partition for each item is called the primary partition of that item.
      return neighborSet
 
 
-There will be duplicate outputs across partitions.  This occurs in two cases.  First, geometries other than points can be partitioned multiple times as primaries when they cross cell boundaries.  Second, items that are secondary in one partition are always primary in another.  Thus, the item appears in a tuple as the first item as primary and the second item as a secondary (e.g. (item1, item2, \delta) and (item2, item1, \delta)).  The single pass of the algorithm does not provide treatment for the duplicates.
+There will be duplicate outputs across partitions.  This occurs in two cases.  First, geometries other than points can be partitioned multiple times as primaries when they cross cell boundaries.  Second, items that are secondary in one partition are always primary in another.  Thus, the item appears in a tuple as the first item as primary and the second item as a secondary (e.g. (item1, item2, distance) and (item2, item1, distance)).  The single pass of the algorithm does not provide treatment for the duplicates.
 
 ## Secondary partitioning
 
-The algorithms supports a form of secondary partitioning.  The computing infra-structure may not support  MANY small partitions in the initial partitioning step (Map).  This is evident if the shuffle phase takes an exceedingly long time to process.  The solution is to increase the grid cell size.  However, this increase the cardinality of items $$M_p$$ in each partition _p_, thus adversely affecting run time.  The solution is to apply secondary partitioning.
+The algorithms supports a form of secondary partitioning.  The computing infra-structure may not support  MANY small partitions in the initial partitioning step (Map).  This is evident if the shuffle phase takes an exceedingly long time to process.  The solution is to increase the grid cell size.  However, this increase the cardinality of items ![equation](http://latex.codecogs.com/gif.latex?M_p) in each partition _p_, thus adversely affecting run time.  The solution is to apply secondary partitioning.
 
 Secondary partitioning uses the SAME index strategy with a small grid size (as determined a by 'factor').  The secondary partitioning further divided the items into smaller partitions within the neighbor search phase.  Thus the search algorithm is altered slightly.
+
     for each item P_j in primaries within secondary partition S_p
-and
+    ...
     for each item O_j in secondaries within secondary partition S_p
+    ...
 
 *NOTE:* Do not confuse secondary partitioning with assigned secondary partitions.
 
@@ -74,7 +76,19 @@ Each geometry is counted as one when included in a cluster.  As a geometry may s
 
 ## Compression
 
-For dense regions, the number of items may be large.  There are two techniques to handle this situation so that the upper bound O($$M_p$$) for time and space is never reached. First, points that exceed the minimum (100, max(100, Minimum Neighbor Threshold)) are compressed into a single polygon.  This reduces space requirements.  Second, a pre-processing step, using the same approach compresses dense regions to single polygons, before proceeding the with algorithm.  This effectively compresses many items with a single item.  In dense areas within a secondary partition, this compressed polygon is nearly equivalent to all items within the secondary partition.    
+For dense regions, the number of items may be large.  There are two techniques to handle this situation so that the upper bound ![equation](http://latex.codecogs.com/gif.latex?O%28M_p%29) for time and space is never reached. First, points that exceed the minimum (100, max(100, Minimum Neighbor Threshold)) are compressed into a single polygon.  This reduces space requirements.  Second, a pre-processing step, using the same approach compresses dense regions to single polygons, before proceeding the with algorithm.  This effectively compresses many items with a single item.  In dense areas within a secondary partition, this compressed polygon is nearly equivalent to all items within the secondary partition.    
 
 *NOTE:* An option in consideration is to simply treat all items in a secondary partition as close without computing individual distances.  
+
+## Parameters
+
+* Distance Threshold
+* Distances per each dimension for primary and secondary partitioning
+* Precision factor for primary indexing, from 0 to 1 where 1 is most granular.  Effective to start around 0.9 to 1.0.  The algorithm decrements by 0.15 (default) for each iteration.
+* Maximum number of iterations
+* Distance unit for geometry (e.g. meters) 
+* Partitioner class (extends Partitioner)
+* Secondary Partitioner class
+* Distance Function
+* Cluster Item extraction function.
 
